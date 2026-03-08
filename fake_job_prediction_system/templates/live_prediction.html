@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-5 mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-9 col-lg-7">
+            <div class="glass-card text-center py-5 px-4 position-relative overflow-hidden">
+                <div class="position-absolute shape-1"
+                    style="width: 200px; height: 200px; filter: blur(60px); top: -50px; left: -50px;"></div>
+
+                <div class="position-relative z-index-1">
+                    <div class="mb-5">
+                        <i class="fa-solid fa-globe fa-4x text-gradient mb-4"></i>
+                        <h2 class="fw-bold display-6">Live Link Extraction</h2>
+                        <p class="text-white-50 mx-auto mt-3" style="max-width: 400px;">Paste a job posting URL. Our
+                            system will extract the page content and analyze its legitimacy in real-time.</p>
+                    </div>
+
+                    <form action="{{ url_for('live_prediction') }}" method="post" class="mt-4 needs-validation">
+                        <div class="input-group input-group-lg mb-4 rounded-pill overflow-hidden shadow-lg p-1"
+                            style="background: rgba(15,23,42,0.6); border: 1px solid rgba(255,255,255,0.1);">
+                            <span class="input-group-text bg-transparent border-0 text-white-50 ps-4"><i
+                                    class="fa-solid fa-link fa-lg text-primary"></i></span>
+                            <input type="url" name="job_url"
+                                class="form-control border-0 bg-transparent text-white shadow-none ps-3 focus-ring-0"
+                                style="box-shadow: none !important;" placeholder="https://example.com/job-post"
+                                required>
+                        </div>
+
+                        <button type="submit"
+                            class="btn btn-gradient btn-lg px-5 py-3 rounded-pill fw-bold w-100 shadow-lg"
+                            style="letter-spacing: 0.5px;">
+                            Scan & Predict <i class="fa-solid fa-radar fa-spin-pulse ms-2"></i>
+                        </button>
+                    </form>
+
+                    <div class="mt-5 pt-3 border-top" style="border-color: rgba(255,255,255,0.05) !important;">
+                        <p class="small text-white-50 mb-0">
+                            <i class="fa-solid fa-circle-info me-2 text-primary"></i>
+                            <strong>Note:</strong> Content extraction depends on the target website's structure,
+                            permissions, and bot-protection mechanisms.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="loader-overlay">
+    <div class="spinner border-accent"></div>
+    <p class="mt-4 text-white fw-bold fs-5 loader-text">Extracting page content...</p>
+    <p class="text-white-50 small mt-2">Connecting to URL and applying NLP models.</p>
+</div>
+{% endblock %}

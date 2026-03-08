@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-5 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-5 border-bottom pb-3"
+        style="border-color: rgba(255,255,255,0.1) !important;">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fa-solid fa-chart-pie text-gradient me-3"></i>Analytics <span
+                    class="text-white-50 fw-light">Dashboard</span></h2>
+            <p class="text-white-50 mb-0">Model performance metrics and evaluation results.</p>
+        </div>
+        <div class="text-end">
+            <span
+                class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 px-3 py-2 rounded-pill shadow-sm">
+                <i class="fa-solid fa-trophy me-2"></i>Best Model: {{ metrics.best_model }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Data extraction for charts -->
+    <script>
+        const metricsData = {{ metrics| tojson | safe }};
+        const models = Object.keys(metricsData).filter(k => k !== 'best_model');
+        const accuracies = models.map(m => (metricsData[m].accuracy * 100).toFixed(2));
+        const f1Scores = models.map(m => (metricsData[m].f1_score * 100).toFixed(2));
+
+        const bestModel = metricsData.best_model;
+        const bestMatrix = metricsData[bestModel].confusion_matrix;
+
+        const tn = bestMatrix[0][0];
+        const fp = bestMatrix[0][1];
+        const fn = bestMatrix[1][0];
+        const tp = bestMatrix[1][1];
+
+        const predLegit = tn + fn;
+        const predFraud = tp + fp;
+    </script>
+
+    <div class="row g-4">
+        <!-- Model Accuracy Comparison Chart -->
+        <div class="col-lg-8">
+            <div class="glass-card h-100 p-4">
+                <h5 class="fw-bold mb-4 text-white"><i class="fa-solid fa-chart-column text-primary me-2"></i>Model
+                    Performance Comparison</h5>
+                <div style="height: 300px; position: relative;">
+                    <canvas id="accuracyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prediction Distribution Pie Chart -->
+        <div class="col-lg-4">
+            <div class="glass-card h-100 p-4">
+                <h5 class="fw-bold mb-4 text-white"><i class="fa-solid fa-chart-pie text-secondary me-2"></i>Predicted
+                    Distribution <small class="text-white-50 fw-normal">(Test Set)</small></h5>
+                <div style="height: 250px; position: relative;"
+                    class="d-flex align-items-center justify-content-center">
+                    <canvas id="pieChart"></canvas>
+                </div>
+                <div class="text-center mt-4">
+                    <span
+                        class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 me-2 rounded">
+                        <i class="fa-solid fa-circle fa-xs me-1"></i>Legit: <span id="legitCount"></span>
+                    </span>
+                    <span
+                        class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1 rounded">
+                        <i class="fa-solid fa-circle fa-xs me-1"></i>Fraud: <span id="fraudCount"></span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confusion Matrix Display -->
+        <div class="col-12 mt-4">
+            <div class="glass-card p-4">
+                <h5 class="fw-bold mb-4 text-white"><i class="fa-solid fa-table-cells text-accent me-2"></i>Confusion
+                    Matrix <small class="text-white-50 fw-normal">({{ metrics.best_model }})</small></h5>
+
+                <div class="row align-items-center justify-content-center">
+                    <div class="col-md-10 col-lg-8">
+                        <div class="table-responsive rounded-3 overflow-hidden shadow">
+                            <table class="table table-bordered mb-0 text-center"
+                                style="border-color: rgba(255,255,255,0.1);">
+                                <thead>
+                                    <tr>
+                                        <th class="bg-dark text-white-50 border-0 py-3"></th>
+                                        <th
+                                            class="bg-dark text-white-50 w-25 border-end border-white border-opacity-10 py-3">
+                                            Predicted Legit (0)</th>
+                                        <th class="bg-dark text-white-50 w-25 py-3">Predicted Fraud (1)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <th
+                                            class="bg-dark text-white-50 align-middle border-bottom border-white border-opacity-10">
+                                            Actual Legit (0)</th>
+                                        <td class="py-4 position-relative overflow-hidden"
+                                            style="background: rgba(16, 185, 129, 0.15); border-color: rgba(255,255,255,0.05);">
+                                            <div class="fw-bold text-success fs-3 position-relative z-index-1"
+                                                id="tnCell"></div>
+                                            <small
+                                                class="text-success text-opacity-75 d-block position-relative z-index-1 mt-1">True
+                                                Negative</small>
+                                        </td>
+                                        <td class="py-4 position-relative overflow-hidden"
+                                            style="background: rgba(239, 68, 68, 0.05); border-color: rgba(255,255,255,0.05);">
+                                            <div class="fw-bold text-danger fs-3" id="fpCell"></div>
+                                            <small class="text-danger text-opacity-75 d-block mt-1">False
+                                                Positive</small>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th class="bg-dark text-white-50 align-middle">Actual Fraud (1)</th>
+                                        <td class="py-4 position-relative overflow-hidden"
+                                            style="background: rgba(239, 68, 68, 0.05); border-color: rgba(255,255,255,0.05);">
+                                            <div class="fw-bold text-danger fs-3" id="fnCell"></div>
+                                            <small class="text-danger text-opacity-75 d-block mt-1">False
+                                                Negative</small>
+                                        </td>
+                                        <td class="py-4 position-relative overflow-hidden"
+                                            style="background: rgba(16, 185, 129, 0.15); border-color: rgba(255,255,255,0.05);">
+                                            <div class="fw-bold text-success fs-3" id="tpCell"></div>
+                                            <small class="text-success text-opacity-75 d-block mt-1">True
+                                                Positive</small>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Populate CM text
+        document.getElementById('tnCell').innerText = tn;
+        document.getElementById('fpCell').innerText = fp;
+        document.getElementById('fnCell').innerText = fn;
+        document.getElementById('tpCell').innerText = tp;
+
+        document.getElementById('legitCount').innerText = predLegit;
+        document.getElementById('fraudCount').innerText = predFraud;
+
+        Chart.defaults.color = '#cbd5e1';
+        Chart.defaults.font.family = "'Outfit', sans-serif";
+
+        // Bar Chart
+        const ctxBar = document.getElementById('accuracyChart').getContext('2d');
+
+        // Create gradients
+        const gradient1 = ctxBar.createLinearGradient(0, 0, 0, 400);
+        gradient1.addColorStop(0, 'rgba(99, 102, 241, 0.8)');
+        gradient1.addColorStop(1, 'rgba(99, 102, 241, 0.2)');
+
+        const gradient2 = ctxBar.createLinearGradient(0, 0, 0, 400);
+        gradient2.addColorStop(0, 'rgba(168, 85, 247, 0.8)');
+        gradient2.addColorStop(1, 'rgba(168, 85, 247, 0.2)');
+
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: models,
+                datasets: [
+                    {
+                        label: 'Accuracy (%)',
+                        data: accuracies,
+                        backgroundColor: gradient1,
+                        borderColor: '#6366f1',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                        barPercentage: 0.6
+                    },
+                    {
+                        label: 'F1 Score (%)',
+                        data: f1Scores,
+                        backgroundColor: gradient2,
+                        borderColor: '#a855f7',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                        barPercentage: 0.6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, padding: 20 } },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: true
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: Math.max(0, Math.min(...accuracies.map(Number), ...f1Scores.map(Number)) - 5),
+                        max: 100,
+                        grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false },
+                        ticks: { padding: 10 }
+                    },
+                    x: {
+                        grid: { display: false, drawBorder: false },
+                        ticks: { padding: 10, font: { weight: '500' } }
+                    }
+                },
+                animation: { duration: 2000, easing: 'easeOutQuart' }
+            }
+        });
+
+        // Pie Chart
+        const ctxPie = document.getElementById('pieChart').getContext('2d');
+        new Chart(ctxPie, {
+            type: 'doughnut',
+            data: {
+                labels: ['Predicted Legitimate', 'Predicted Fraudulent'],
+                datasets: [{
+                    data: [predLegit, predFraud],
+                    backgroundColor: [
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(239, 68, 68, 0.8)'
+                    ],
+                    borderColor: [
+                        '#10b981',
+                        '#ef4444'
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                },
+                animation: { animateScale: true, animateRotate: true, duration: 2000 }
+            }
+        });
+    });
+</script>
+{% endblock %}
